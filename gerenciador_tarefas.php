@@ -1,6 +1,42 @@
-<?php 
-    session_start(); // inicia ou retoma a sessão do usuário ligado
+<?php
+session_start();
+
+// Inicializa a sessão apenas se não existir
+if (!isset($_SESSION['tarefas'])) {
+    $_SESSION['tarefas'] = ['Estudar PHP', 'Limpar o quarto'];
+    $_SESSION['status'] = [false, false];
+}
+
+
+$tarefas = &$_SESSION['tarefas'];
+$status = &$_SESSION['status'];
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['taskInsertContent'])) {
+    $new = trim($_POST['taskInsertContent']);
+    if ($new !== '') {
+        $tarefas[] = $new;
+        $status[] = false;
+
+        // Evita duplicar tarefas no refresh
+        header('Location: ' . $_SERVER['PHP_SELF']);
+        exit;
+    } else {
+        $erro = "Digite uma tarefa válida.";
+    }
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['taskCheckBox'])) {
+    $checkedIndexes = $_POST['taskCheckBox'];
+
+    foreach ($status as $i => $s) {
+        $status[$i] = in_array($i, $checkedIndexes);
+    }
+
+    header('Location: ' . $_SERVER['PHP_SELF']);
+    exit;
+}
 ?>
+
 
 <!DOCTYPE html>
 <html lang="en">
@@ -55,16 +91,18 @@
             font-size: 18px;
             margin-bottom: 30px
         }
-    /* Fim Área de texto */
 
-    /* Área de preenchimento de tarefa*/
+        /* Fim Área de texto */
+
+        /* Área de preenchimento de tarefa*/
         #taskAreaForm {
             text-align: center;
             display: flex;
             flex-direction: column;
         }
 
-        .taskInsertInputs { /* Conjunto do Input de texto e do botão*/
+        .taskInsertInputs {
+            /* Conjunto do Input de texto e do botão*/
             display: flex;
             column-gap: 1px;
             padding-top: 10px;
@@ -75,7 +113,7 @@
             width: 400px;
             height: 30px;
             margin-right: 10px;
-            border-radius: 16px;
+            border-radius: 10px;
             font-size: 16px;
             background-color: rgb(21, 19, 24);
             border: rgb(38, 35, 42) 2px solid;
@@ -92,9 +130,19 @@
             font-size: 14px;
             margin-left: 0;
         }
-           /* Fim Área de preenchimento de tarefa*/
 
-            /* Área de */
+        input[type="checkbox"]:checked+label {
+            text-decoration: line-through;
+            color: gray;
+        }
+
+        li {
+            list-style: none;
+            margin-bottom: 4px;
+        }
+
+        /* Fim Área de preenchimento de tarefa*/
+
     </style>
 </head>
 
@@ -109,10 +157,11 @@
                 </div>
             </div>
             <div id="taskArea">
-                <form id="taskAreaForm">
+                <form id="taskAreaForm" method="POST">
                     <label for="taskInsert" class="taskInsertLabel">Digite sua tarefa:</label>
                     <div class="taskInsertInputs">
-                        <input type="text" id="taskInsertInput" placeholder="Ex: Estudar PHP" required>
+                        <input type="text" name="taskInsertContent" id="taskInsertContent" placeholder="Ex: Estudar PHP"
+                            required>
                         <button type="submit" id="taskInsertButton">
                             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor"
                                 class="bi bi-plus-circle" viewBox="0 0 16 16">
@@ -126,17 +175,30 @@
                     </div>
                 </form>
 
-                <div class="taskAreaView">
-                    <ul>
-                        <li>
-                            <input type="checkbox" name="taskCheckBox" class="classCheckbox" value="1">
-                            <label for="">Text here</label>
-                        </li>
-                    </ul>
-                </div>
+                <form method="POST" id="tasksForm">
+                    <div class="taskAreaView">
+                        <ul>
+                            <?php foreach ($tarefas as $i => $tarefa): ?>
+                                <li>
+                                    <input type="checkbox" name="taskCheckBox[]" value="<?= $i ?>" <?= $status[$i] ? 'checked' : '' ?>>
+                                    <label><?= htmlspecialchars($tarefa) ?></label>
+                                </li>
+                            <?php endforeach; ?>
+                        </ul>
+                    </div>
+                </form>
             </div>
         </div>
     </div>
+
+    <script>
+
+        document.querySelectorAll('#tasksForm input[type="checkbox"]').forEach(checkbox => {
+            checkbox.addEventListener('change', () => {
+                document.getElementById('tasksForm').submit();
+            });
+        });
+    </script>
 </body>
 
 </html>
